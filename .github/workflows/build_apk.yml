@@ -18,7 +18,17 @@ jobs:
       with:
         python-version: '3.10'
     
-    - name: Install dependencies
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y python3-pip build-essential libssl-dev libffi-dev python3-dev
+        sudo apt-get install -y liblzma-dev zlib1g-dev libncurses5-dev libncursesw5-dev
+        sudo apt-get install -y libreadline-dev libsqlite3-dev llvm libgdbm-dev
+        sudo apt-get install -y libgdbm-compat-dev libbz2-dev xz-utils tk-dev
+        sudo apt-get install -y libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev
+        sudo apt-get install -y openjdk-17-jdk autoconf automake libtool pkg-config
+    
+    - name: Install buildozer and dependencies
       run: |
         pip install --upgrade pip
         pip install buildozer cython
@@ -28,15 +38,16 @@ jobs:
         git config --global url."https://ghproxy.com/https://github.com/".insteadOf "https://github.com/"
         git config --global url."https://ghproxy.com/https://raw.githubusercontent.com/".insteadOf "https://raw.githubusercontent.com/"
     
-    - name: Build with Buildozer
-      uses: ArtemSBulgakov/buildozer-action@v1
-      with:
-        workdir: hscodechecker_android
-        buildozer_version: stable
-        command: android debug
+    - name: Build APK
+      run: |
+        cd hscodechecker_android
+        rm -rf bin/ .buildozer/
+        buildozer android debug 2>&1 | tee build.log
+      timeout-minutes: 120
     
     - name: Upload APK artifacts
       uses: actions/upload-artifact@v4
+      if: always()
       with:
         name: hscodechecker-apk-v4.1
         path: hscodechecker_android/bin/*.apk
